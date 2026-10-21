@@ -16,7 +16,7 @@ export default defineConfig({
     port: 5173,
     proxy: {
       '/api': {
-        target: 'http://127.0.0.1:7000',
+        target: 'https://product-registryapi.zcmc.online',
         changeOrigin: true,
       },
     },
