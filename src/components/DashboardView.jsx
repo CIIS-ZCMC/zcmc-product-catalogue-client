@@ -35,13 +35,11 @@ export default function DashboardView({ stats, onNavigateToProducts }) {
   const [internalFilter, setInternalFilter] = useState('active'); // 'active' or 'all'
   const [searchInternal, setSearchInternal] = useState('');
 
-  if (!stats) return null;
-
-  const internalCategories = stats.internal_category_distribution || [];
-  const activeCount = stats.active_internal_categories_count ?? internalCategories.filter((c) => c.count > 0).length;
-  const totalInternal = stats.total_internal_categories || internalCategories.length || 32;
-  const categorizedCount = stats.internal_categorized_count ?? stats.total_products ?? 0;
-  const uncategorizedCount = stats.internal_uncategorized_count ?? 0;
+  const internalCategories = useMemo(
+    () => stats?.internal_category_distribution || [],
+    [stats]
+  );
+  const activeCount = stats?.active_internal_categories_count ?? internalCategories.filter((c) => c.count > 0).length;
 
   // Filtered internal categories based on search and toggle
   const filteredInternalCategories = useMemo(() => {
@@ -60,6 +58,12 @@ export default function DashboardView({ stats, onNavigateToProducts }) {
       return true;
     });
   }, [internalCategories, internalFilter, activeCount, searchInternal]);
+
+  if (!stats) return null;
+
+  const totalInternal = stats.total_internal_categories || internalCategories.length || 32;
+  const categorizedCount = stats.internal_categorized_count ?? stats.total_products ?? 0;
+  const uncategorizedCount = stats.internal_uncategorized_count ?? 0;
 
   return (
     <Box sx={{ py: 3 }}>
