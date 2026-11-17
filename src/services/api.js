@@ -233,7 +233,7 @@ export const api = {
       try {
         const errJson = await res.json();
         msg = errJson.message || msg;
-      } catch {}
+      } catch { }
       throw new Error(msg);
     }
 

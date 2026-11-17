@@ -60,6 +60,7 @@ jobs:
         run: npm run build
         env:
           NODE_ENV: production
+          VITE_API_BASE_URL: https://product-registryapi.zcmc.online/api
 
       - name: Upload dist artifact
         uses: actions/upload-artifact@v4
@@ -93,6 +94,8 @@ jobs:
           context: .
           file: ./Dockerfile
           push: true
+          build-args: |
+            VITE_API_BASE_URL=https://product-registryapi.zcmc.online/api
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha

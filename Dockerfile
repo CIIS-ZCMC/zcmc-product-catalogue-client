@@ -11,6 +11,8 @@ RUN npm ci --ignore-scripts
 
 # Copy source (includes .env.production) and build
 COPY . .
+ARG VITE_API_BASE_URL=https://product-registryapi.zcmc.online/api
+ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
 ENV NODE_ENV=production
 RUN npm run build
 
