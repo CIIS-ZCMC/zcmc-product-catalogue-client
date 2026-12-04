@@ -15,6 +15,7 @@ const PricingPage = lazy(() => import('./pages/pricing-page'))
 const CategoriesPage = lazy(() => import('./pages/categories-page'))
 const NamingPage = lazy(() => import('./pages/naming-page'))
 const UsersPage = lazy(() => import('./pages/admin/users-page'))
+const ApiAccessPage = lazy(() => import('./pages/admin/api-access-page'))
 
 const withSuspense = (element) => <Suspense fallback={<PageFallback />}>{element}</Suspense>
 
@@ -34,6 +35,7 @@ export const router = createBrowserRouter([
       { path: 'dashboard', element: withSuspense(<DashboardPage />) },
       { path: 'activity-logs', element: withSuspense(<ActivityLogsPage />) },
       { path: 'admin/users', element: withSuspense(<UsersPage />) },
+      { path: 'admin/api-access', element: withSuspense(<ApiAccessPage />) },
       { path: '*', element: <RouteErrorPage notFound /> },
     ],
   },

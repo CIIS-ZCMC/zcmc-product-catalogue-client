@@ -1,4 +1,4 @@
-﻿const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || `http://${window.location.hostname}:7000/api`;
+﻿export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || `http://${window.location.hostname}:7000/api`;
 
 export const authStorage = {
   getToken: () => localStorage.getItem('zcmc_catalogue_token'),
@@ -187,6 +187,15 @@ export const api = {
     });
   },
 
+  uploadProductImage: (file) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    return request('/products/upload-image', {
+      method: 'POST',
+      body: formData,
+    });
+  },
+
   getPriceHistory: (id) => request(`/products/${id}/price-history`),
 
   importProducts: (file) => {
@@ -311,5 +320,26 @@ export const api = {
       method: 'PUT',
       body: JSON.stringify(payload),
       ...options,
+    }),
+
+  // Administrator-only external API client keys (/api/api-clients)
+  getApiClients: (options = {}) => request('/api-clients', options),
+  createApiClient: (data) =>
+    request('/api-clients', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+  updateApiClient: (id, data) =>
+    request(`/api-clients/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }),
+  rotateApiClient: (id) =>
+    request(`/api-clients/${id}/rotate`, {
+      method: 'POST',
+    }),
+  deleteApiClient: (id) =>
+    request(`/api-clients/${id}`, {
+      method: 'DELETE',
     }),
 };

@@ -12,6 +12,7 @@ import {
   EyeOff,
   FileText,
   History,
+  ImagePlus,
   LoaderCircle,
   Lock,
   Plus,
@@ -41,7 +42,7 @@ import { UnspscClassifier } from './unspsc-classifier'
 import { UnsavedChangesGuard } from './unsaved-changes-guard'
 
 // Never stored in a draft: the password, and the PDF link (the upload is tracked separately).
-const DRAFT_EXCLUDED_FIELDS = ['confirm_password', 'tech_specs_pdf_path']
+const DRAFT_EXCLUDED_FIELDS = ['confirm_password', 'tech_specs_pdf_path', 'image_path']
 
 function formatDraftTime(timestamp) {
   const date = new Date(timestamp)
@@ -52,6 +53,7 @@ function formatDraftTime(timestamp) {
 }
 
 const MAX_PDF_BYTES = 20 * 1024 * 1024
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024
 
 // Limits mirror StoreProductRequest / UpdateProductRequest on the server, which stays the source of truth.
 function buildSchema({ requirePassword }) {
@@ -87,6 +89,7 @@ function buildSchema({ requirePassword }) {
       stock_card_number: optional(100, 'Stock card number'),
       other_specs: z.array(z.string()),
       tech_specs_pdf_path: z.string().nullable(),
+      image_path: z.string().nullable(),
       confirm_password: z.string(),
     })
     .superRefine((v, ctx) => {
@@ -128,6 +131,7 @@ function defaultsFrom(product, prefill) {
     stock_card_number: p.stock_card_number || '',
     other_specs: splitSpecs(p.other_specs),
     tech_specs_pdf_path: p.tech_specs_pdf_path || null,
+    image_path: p.image_path || null,
     confirm_password: '',
   }
 }
@@ -151,6 +155,7 @@ function toPayload(values, { includePassword }) {
     stock_card_number: values.stock_card_number ? values.stock_card_number.trim() : null,
     other_specs: values.other_specs.length ? values.other_specs.join('; ') : null,
     tech_specs_pdf_path: values.tech_specs_pdf_path || null,
+    image_path: values.image_path || null,
   }
   if (includePassword) payload.confirm_password = values.confirm_password
   return payload
@@ -174,6 +179,7 @@ const FIELD_LABELS = {
   stock_card_number: 'Stock card number',
   other_specs: 'Other specifications',
   tech_specs_pdf_path: 'Technical specification PDF',
+  image_path: 'Product photo',
   confirm_password: 'Account password',
 }
 const FIELD_ORDER = Object.keys(FIELD_LABELS)
@@ -568,6 +574,105 @@ function PdfField({ path, initialUrl, onChange }) {
   )
 }
 
+function ImageField({ path, initialUrl, onChange }) {
+  const inputRef = useRef(null)
+  const [uploading, setUploading] = useState(false)
+  const [error, setError] = useState('')
+  const [image, setImage] = useState(() => (path ? { name: path.split('/').pop(), url: initialUrl || '' } : null))
+
+  const handleFile = async (e) => {
+    const selected = e.target.files?.[0]
+    e.target.value = ''
+    if (!selected) return
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
+    if (!allowedTypes.includes(selected.type) && !/\.(jpe?g|png|webp|gif)$/i.test(selected.name)) {
+      setError('Choose a JPG, PNG, WebP, or GIF image.')
+      return
+    }
+    if (selected.size > MAX_IMAGE_BYTES) {
+      setError('The image is larger than 10 MB.')
+      return
+    }
+    setError('')
+    setUploading(true)
+    try {
+      const res = await api.uploadProductImage(selected)
+      setImage({ name: res.original_filename || selected.name, url: res.file_url })
+      onChange(res.file_path)
+    } catch (err) {
+      setError(err.message || 'The image could not be uploaded. Try again.')
+    } finally {
+      setUploading(false)
+    }
+  }
+
+  return (
+    <div className="grid gap-3">
+      <Label htmlFor="product-image-input">Product photo</Label>
+      <input
+        ref={inputRef}
+        id="product-image-input"
+        type="file"
+        accept="image/jpeg,image/png,image/webp,image/gif"
+        className="sr-only"
+        onChange={handleFile}
+        aria-describedby="image-help"
+      />
+      {path && image ? (
+        <div className="flex flex-col gap-3 rounded-lg border p-3 sm:flex-row sm:items-center">
+          {image.url ? (
+            <a
+              href={image.url}
+              target="_blank"
+              rel="noreferrer"
+              className="bg-muted/40 block size-24 shrink-0 overflow-hidden rounded-md border"
+              title="Open full image in new tab"
+            >
+              <img src={image.url} alt={image.name || 'Product photo'} className="size-full object-cover" />
+            </a>
+          ) : null}
+          <div className="min-w-0 flex-1 space-y-1">
+            <p className="truncate text-sm font-medium">{image.name}</p>
+            <p className="text-muted-foreground text-xs">Attached to this catalogue item.</p>
+          </div>
+          <div className="flex shrink-0 flex-wrap gap-2">
+            <Button type="button" variant="outline" size="sm" onClick={() => inputRef.current?.click()} disabled={uploading}>
+              {uploading ? 'Uploading…' : 'Replace'}
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setImage(null)
+                onChange(null)
+              }}
+              disabled={uploading}
+            >
+              Remove
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <div>
+          <Button type="button" variant="outline" onClick={() => inputRef.current?.click()} disabled={uploading}>
+            {uploading ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : <ImagePlus aria-hidden="true" />}
+            {uploading ? 'Uploading…' : 'Attach product photo'}
+          </Button>
+        </div>
+      )}
+      <p id="image-help" className="text-muted-foreground text-xs">
+        Optional product photo (JPG, PNG, WebP, or GIF, up to 10 MB). It uploads immediately and is saved with the item.
+      </p>
+      {error && (
+        <p className="text-destructive text-xs font-medium" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
+  )
+}
+
 /**
  * Create/edit form for a catalogue product.
  * `onSubmit(payload)` performs the request and should throw the API error on failure;
@@ -854,6 +959,29 @@ export function ProductForm({ mode, product, prefillDescription, requirePassword
           </div>
         </SectionCard>
 
+        <SectionCard
+          headingId="section-photo"
+          title={
+            <span className="flex flex-wrap items-center gap-2">
+              4. Product photo
+              <Badge variant="secondary" className="font-normal">
+                Optional
+              </Badge>
+            </span>
+          }
+          description="Attach a reference photograph so procurement and warehouse staff can visually verify the item."
+        >
+          <FormField
+            control={control}
+            name="image_path"
+            render={({ field }) => (
+              <div data-field="image_path">
+                <ImageField path={field.value} initialUrl={product?.image_url} onChange={(v) => field.onChange(v)} />
+              </div>
+            )}
+          />
+        </SectionCard>
+
         <Collapsible defaultOpen={Boolean(product?.other_specs || product?.tech_specs_pdf_path)}>
           <Card className="gap-0 py-0">
             <CollapsibleTrigger asChild>
@@ -863,7 +991,7 @@ export function ProductForm({ mode, product, prefillDescription, requirePassword
               >
                 <span>
                   <span className="flex flex-wrap items-center gap-2 text-base font-semibold">
-                    4. Specifications
+                    5. Specifications
                     <Badge variant="secondary" className="font-normal">
                       Optional
                     </Badge>

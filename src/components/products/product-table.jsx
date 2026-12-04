@@ -54,20 +54,32 @@ export function ProductTable({ products, sort, onSort, onDelete, linkState, busy
             <TableRow key={p.id}>
               <TableCell className="font-mono text-xs break-all">{display(p.erp_item_code)}</TableCell>
               <TableCell>
-                <Link
-                  to={`/products/${p.id}`}
-                  state={linkState}
-                  className="hover:text-primary font-medium break-words underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50 rounded-sm"
-                >
-                  {display(p.item_description)}
-                </Link>
-                <div className="text-muted-foreground mt-1 text-xs [overflow-wrap:anywhere]">
-                  BizBox {display(p.bizbox_item_code)}
-                  {p.philgeps_code && <> · PhilGEPS {p.philgeps_code}</>}
-                  {p.stock_card_number && <> · Stock Card {p.stock_card_number}</>}
+                <div className="flex items-start gap-3">
+                  {p.image_url && (
+                    <img
+                      src={p.image_url}
+                      alt={p.item_description || 'Product thumbnail'}
+                      className="bg-muted/30 mt-0.5 size-10 shrink-0 rounded-md border object-cover"
+                      loading="lazy"
+                    />
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <Link
+                      to={`/products/${p.id}`}
+                      state={linkState}
+                      className="hover:text-primary font-medium break-words underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50 rounded-sm"
+                    >
+                      {display(p.item_description)}
+                    </Link>
+                    <div className="text-muted-foreground mt-1 text-xs [overflow-wrap:anywhere]">
+                      BizBox {display(p.bizbox_item_code)}
+                      {p.philgeps_code && <> · PhilGEPS {p.philgeps_code}</>}
+                      {p.stock_card_number && <> · Stock Card {p.stock_card_number}</>}
+                    </div>
+                    {/* Commodity moves under the description where its column is hidden. */}
+                    <div className="text-muted-foreground mt-1 text-xs break-words lg:hidden">{commodityLabel(p)}</div>
+                  </div>
                 </div>
-                {/* Commodity moves under the description where its column is hidden. */}
-                <div className="text-muted-foreground mt-1 text-xs break-words lg:hidden">{commodityLabel(p)}</div>
               </TableCell>
               <TableCell className="hidden text-sm break-words lg:table-cell">{commodityLabel(p)}</TableCell>
               <TableCell className="hidden xl:table-cell">

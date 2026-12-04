@@ -11,7 +11,15 @@ export function ProductCardList({ products, onDelete, linkState, busy }) {
     <ul className={cn('grid gap-3', busy && 'opacity-60 transition-opacity')} aria-label="Catalogue products">
       {products.map((p) => (
         <li key={p.id} className="bg-card relative rounded-xl border p-4">
-          <div className="flex items-start gap-2">
+          <div className="flex items-start gap-3">
+            {p.image_url && (
+              <img
+                src={p.image_url}
+                alt={p.item_description || 'Product thumbnail'}
+                className="bg-muted/30 size-12 shrink-0 rounded-md border object-cover"
+                loading="lazy"
+              />
+            )}
             <div className="min-w-0 flex-1 space-y-1">
               <Link
                 to={`/products/${p.id}`}

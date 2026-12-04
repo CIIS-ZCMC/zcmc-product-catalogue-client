@@ -132,6 +132,31 @@ export default function ProductDetailDrawer({
       </Box>
 
       <Box sx={{ p: 3, overflowY: 'auto' }}>
+        {product.image_url && (
+          <Box sx={{ mb: 2.5 }}>
+            <Box
+              component="a"
+              href={product.image_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              sx={{
+                display: 'block',
+                borderRadius: 2,
+                overflow: 'hidden',
+                border: '1px solid #e2e8f0',
+                backgroundColor: '#f8fafc',
+              }}
+            >
+              <Box
+                component="img"
+                src={product.image_url}
+                alt={product.item_description}
+                sx={{ width: '100%', maxHeight: 200, objectFit: 'contain', display: 'block' }}
+              />
+            </Box>
+          </Box>
+        )}
+
         {/* Item Description (Standard Built Name) */}
         <Box sx={{ mb: 3 }}>
           <Typography variant="caption" sx={{ fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>

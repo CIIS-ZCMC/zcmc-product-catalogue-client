@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { ChevronRight, CircleAlert, Copy, Ellipsis, ExternalLink, FileText, Pencil, RefreshCw, Trash2 } from 'lucide-react'
+import { ChevronRight, CircleAlert, Copy, Ellipsis, ExternalLink, FileText, Image as ImageIcon, Pencil, RefreshCw, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { api } from '@/services/api'
@@ -189,6 +189,14 @@ export default function ProductDetailsPage() {
                     Copy ERP code
                   </DropdownMenuItem>
                 )}
+                {product.image_url && (
+                  <DropdownMenuItem asChild>
+                    <a href={product.image_url} target="_blank" rel="noreferrer">
+                      <ImageIcon aria-hidden="true" />
+                      Open product photo
+                    </a>
+                  </DropdownMenuItem>
+                )}
                 {product.tech_specs_pdf_url && (
                   <DropdownMenuItem asChild>
                     <a href={product.tech_specs_pdf_url} target="_blank" rel="noreferrer">
@@ -329,6 +337,29 @@ export default function ProductDetailsPage() {
         </div>
 
         <aside className="order-first min-w-0 space-y-6 lg:order-none" aria-label="Codes and record details">
+          <Section title="Product photo">
+            {product.image_url ? (
+              <a
+                href={product.image_url}
+                target="_blank"
+                rel="noreferrer"
+                className="bg-muted/30 group block overflow-hidden rounded-lg border"
+                title="Open full image in new tab"
+              >
+                <img
+                  src={product.image_url}
+                  alt={product.item_description || 'Product photo'}
+                  className="aspect-[4/3] w-full object-contain transition-transform duration-200 group-hover:scale-[1.02]"
+                />
+              </a>
+            ) : (
+              <div className="text-muted-foreground bg-muted/20 flex aspect-[4/3] flex-col items-center justify-center gap-2 rounded-lg border border-dashed p-4 text-center text-xs">
+                <ImageIcon className="size-6 opacity-50" aria-hidden="true" />
+                <span>No product photo attached.</span>
+              </div>
+            )}
+          </Section>
+
           <Section title="Codes">
             <dl className="grid gap-4">
               <Field label="ERP item code" mono>
