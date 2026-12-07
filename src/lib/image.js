@@ -1,5 +1,5 @@
 const DEFAULT_MAX_BYTES = 850 * 1024
-const DEFAULT_MAX_DIMENSION = 1600
+const DEFAULT_MAX_DIMENSION = 2400
 
 function replaceExtension(filename, newExt) {
   const base = (filename || 'product-photo').replace(/\.[^.]+$/, '')
@@ -53,11 +53,15 @@ export async function compressProductImage(
     if (!srcWidth || !srcHeight) return file
 
     let scale = Math.min(1, maxDimension / Math.max(srcWidth, srcHeight))
-    const qualities = [0.85, 0.74, 0.62, 0.5]
+    const passQualities = [
+      [0.92, 0.85, 0.75],
+      [0.85, 0.74, 0.62],
+      [0.74, 0.6, 0.48],
+    ]
     const outputType = file.type === 'image/webp' ? 'image/webp' : 'image/jpeg'
     const ext = outputType === 'image/webp' ? 'webp' : 'jpg'
 
-    for (let pass = 0; pass < 3; pass += 1) {
+    for (let pass = 0; pass < passQualities.length; pass += 1) {
       const width = Math.max(1, Math.round(srcWidth * scale))
       const height = Math.max(1, Math.round(srcHeight * scale))
       const canvas = document.createElement('canvas')
@@ -73,7 +77,7 @@ export async function compressProductImage(
       }
       ctx.drawImage(source, 0, 0, width, height)
 
-      for (const quality of qualities) {
+      for (const quality of passQualities[pass]) {
         const blob = await canvasToBlob(canvas, outputType, quality)
         if (blob && blob.size <= maxBytes) {
           return new File([blob], replaceExtension(file.name, ext), {

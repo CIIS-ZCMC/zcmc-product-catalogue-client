@@ -46,7 +46,7 @@ describe('compressProductImage', () => {
       })),
     })
 
-    const result = await compressProductImage(big, { maxBytes: 850 * 1024, maxDimension: 1600 })
+    const result = await compressProductImage(big, { maxBytes: 850 * 1024, maxDimension: 2400 })
     expect(result).not.toBe(big)
     expect(result.name).toBe('phone-photo.jpg')
     expect(result.type).toBe('image/jpeg')
