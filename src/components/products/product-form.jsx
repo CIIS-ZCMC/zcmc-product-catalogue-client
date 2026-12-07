@@ -24,6 +24,7 @@ import {
 import { cn } from '@/lib/utils'
 import { api } from '@/services/api'
 import { buildStandardName, PHILGEPS_DIRECTORY_URL, splitSpecs } from '@/lib/product'
+import { compressProductImage, uploadErrorMessage } from '@/lib/image'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { useAuth } from '@/context/auth-context'
 import { useFormDraft } from '@/hooks/use-form-draft'
@@ -510,7 +511,7 @@ function PdfField({ path, initialUrl, onChange }) {
       setFile({ name: res.original_filename || selected.name, url: res.file_url })
       onChange(res.file_path)
     } catch (err) {
-      setError(err.message || 'The PDF could not be uploaded. Try again.')
+      setError(uploadErrorMessage(err, 'The PDF could not be uploaded. Try again.'))
     } finally {
       setUploading(false)
     }
@@ -589,18 +590,19 @@ function ImageField({ path, initialUrl, onChange }) {
       setError('Choose a JPG, PNG, WebP, or GIF image.')
       return
     }
-    if (selected.size > MAX_IMAGE_BYTES) {
-      setError('The image is larger than 10 MB.')
-      return
-    }
     setError('')
     setUploading(true)
     try {
-      const res = await api.uploadProductImage(selected)
-      setImage({ name: res.original_filename || selected.name, url: res.file_url })
+      const readyFile = await compressProductImage(selected)
+      if (readyFile.size > MAX_IMAGE_BYTES) {
+        setError('The image is larger than 10 MB.')
+        return
+      }
+      const res = await api.uploadProductImage(readyFile)
+      setImage({ name: res.original_filename || readyFile.name, url: res.file_url })
       onChange(res.file_path)
     } catch (err) {
-      setError(err.message || 'The image could not be uploaded. Try again.')
+      setError(uploadErrorMessage(err, 'The image could not be uploaded. Try again.'))
     } finally {
       setUploading(false)
     }
@@ -662,7 +664,7 @@ function ImageField({ path, initialUrl, onChange }) {
         </div>
       )}
       <p id="image-help" className="text-muted-foreground text-xs">
-        Optional product photo (JPG, PNG, WebP, or GIF, up to 10 MB). It uploads immediately and is saved with the item.
+        Optional product photo (JPG, PNG, WebP, or GIF, up to 10 MB). Large photos are resized automatically before upload.
       </p>
       {error && (
         <p className="text-destructive text-xs font-medium" role="alert">
